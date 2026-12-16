@@ -1,4 +1,3 @@
-
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -8,11 +7,10 @@
 #include <iomanip>
 #include <cmath>
 #ifdef _WIN32
-#define NOMINMAX   // иначе windows.h ломает std::numeric_limits<...>::max()
+#define NOMINMAX
 #include <windows.h>
 #endif
 
-// ---------- Топливо ----------
 enum class FuelType { AI92, AI95, Diesel, Gas };
 
 std::string fuelName(FuelType t) {
@@ -25,7 +23,7 @@ std::string fuelName(FuelType t) {
     return "?";
 }
 
-double defaultFuelPrice(FuelType t) {   // тг/л, ориентировочно
+double defaultFuelPrice(FuelType t) {
     switch (t) {
         case FuelType::AI92:   return 210.0;
         case FuelType::AI95:   return 270.0;
@@ -35,11 +33,10 @@ double defaultFuelPrice(FuelType t) {   // тг/л, ориентировочно
     return 0;
 }
 
-// Выравнивание текста по ширине с учётом кириллицы:
 size_t utf8Length(const std::string& s) {
     size_t n = 0;
     for (unsigned char c : s)
-        if ((c & 0xC0) != 0x80) ++n;   // считаем только первые байты символов
+        if ((c & 0xC0) != 0x80) ++n;
     return n;
 }
 
@@ -48,33 +45,30 @@ std::string padRight(const std::string& s, size_t width) {
     return len >= width ? s + " " : s + std::string(width - len, ' ');
 }
 
-// ---------- Автомобиль ----------
 class Car {
 public:
     std::string name;
-    double cityConsumption;     // л/100 км в городе
-    double highwayConsumption;  // л/100 км на трассе
-    double tankVolume;          // л
+    double cityConsumption;
+    double highwayConsumption;
+    double tankVolume;
     FuelType fuel;
 
     Car(std::string n, double city, double hwy, double tank, FuelType f)
         : name(std::move(n)), cityConsumption(city), highwayConsumption(hwy),
           tankVolume(tank), fuel(f) {}
 
-    // Средний расход с учётом доли городской езды (0..1)
     double consumption(double cityShare) const {
         return cityConsumption * cityShare + highwayConsumption * (1.0 - cityShare);
     }
 };
 
-// ---------- Поездка ----------
 class Trip {
 public:
-    double distance;    // км в одну сторону
+    double distance;
     bool roundTrip;
-    double cityShare;   // доля пути по городу (0..1)
+    double cityShare;
     int passengers;
-    double extraCosts;  // платные дороги, парковка, тг
+    double extraCosts;
 
     Trip(double d, bool r, double city, int p, double extra)
         : distance(d), roundTrip(r), cityShare(city), passengers(p), extraCosts(extra) {}
@@ -82,7 +76,6 @@ public:
     double totalDistance() const { return roundTrip ? distance * 2 : distance; }
 };
 
-// ---------- Результат и расчёт ----------
 struct TripResult {
     std::string carName;
     double distance;
@@ -95,25 +88,22 @@ struct TripResult {
 
 class TripCalculator {
 public:
-    // В комментариях указаны номера формул из пояснительной записки
     static TripResult calculate(const Car& car, const Trip& trip,
                                 double fuelPrice) {
         TripResult r;
         r.carName    = car.name;
-        r.distance   = trip.totalDistance();              // (1.1)
-        double q     = car.consumption(trip.cityShare);   // (1.2)
-        r.fuelLiters = r.distance * q / 100.0;            // (1.3)
-        r.fuelCost   = r.fuelLiters * fuelPrice;          // (1.4)
-        r.totalCost  = r.fuelCost + trip.extraCosts;      // (1.5)
-        r.perPerson  = r.totalCost / trip.passengers;     // (1.6)
-        // (1.7): стартуем с полным баком
+        r.distance   = trip.totalDistance();
+        double q     = car.consumption(trip.cityShare);
+        r.fuelLiters = r.distance * q / 100.0;
+        r.fuelCost   = r.fuelLiters * fuelPrice;
+        r.totalCost  = r.fuelCost + trip.extraCosts;
+        r.perPerson  = r.totalCost / trip.passengers;
         r.refuels = r.fuelLiters <= car.tankVolume ? 0
             : static_cast<int>((r.fuelLiters - 1e-9) / car.tankVolume);
         return r;
     }
 };
 
-// ---------- Ввод с проверкой ----------
 void clearInput() {
     std::cin.clear();
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
@@ -124,7 +114,7 @@ double readDouble(const std::string& prompt, double minV, double maxV) {
     while (true) {
         std::cout << prompt;
         if (std::cin >> x && x >= minV && x <= maxV) { clearInput(); return x; }
-        std::cout << std::defaultfloat << std::setprecision(10)   // сброс формата таблиц
+        std::cout << std::defaultfloat << std::setprecision(10)
                   << "  Ошибка: введите число от " << minV << " до " << maxV << ".\n";
         clearInput();
     }
@@ -162,7 +152,6 @@ std::string readLine(const std::string& prompt) {
     return s;
 }
 
-// ---------- Приложение ----------
 class App {
     std::vector<Car> cars;
     std::vector<TripResult> history;
@@ -310,7 +299,6 @@ private:
         std::cout << "История очищена.\n";
     }
 
-    // Формат строки: имя;км;литры;топливо;итого;на_чел;заправки
     void saveHistory() const {
         std::ofstream out(historyFile);
         for (const auto& r : history)
